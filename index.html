@@ -26,6 +26,21 @@ dt{color:var(--mute);font-size:13px}dd{margin:0;font-size:17px;font-variant-nume
 small{color:var(--mute);display:block}
 .f{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}.f>span:first-child{border-bottom:1px solid;padding:0 4px}.f>span{padding:0 4px}
 .eq p{margin:0 0 12px;overflow-x:auto;white-space:nowrap;font-family:'Cambria Math',Cambria,serif;font-size:17px}
+main>div{min-width:0;display:grid;align-content:start;gap:12px}
+@media(max-width:760px){main{padding:12px;gap:12px}}
+@media(min-width:761px) and (max-width:900px){main{grid-template-columns:minmax(250px,280px) minmax(0,1fr)}}
+section{margin-bottom:0}
+label{grid-template-columns:minmax(0,1fr) minmax(76px,88px);align-items:center}
+input[type=number]{width:100%;min-width:0;text-align:right}
+button{min-height:36px;padding:5px 9px;margin:0 6px 6px 0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--inc);outline-offset:2px}
+canvas{max-width:100%}
+dl{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+dd{overflow-wrap:anywhere}
+.eq{min-width:0}
+.eq p{margin:0 0 10px;padding:8px 10px;overflow-x:auto;overscroll-behavior-inline:contain;border-radius:6px;background:var(--bg);font-size:clamp(15px,1.8vw,18px);scrollbar-width:thin}
+.eq p:last-child{margin-bottom:0}
+@media(max-width:420px){main{padding:10px}.eq p{font-size:15px}}
 </style>
 </head>
 <body>
@@ -75,7 +90,7 @@ const F=[['z','Characteristic impedance Z₀ (Ω)',10,200,1],['r','Load resistan
 $('ctl').innerHTML=F.map(([k,n,a,b,s])=>`<label>${n}<input type="number" id="n${k}" min="${a}" max="${b}" step="any" aria-label="${n}"><input type="range" id="s${k}" min="${a}" max="${b}" step="${s}" aria-label="${n}"></label>`).join('')+[0,.125,.25,.375,.5].map((v,i)=>`<button data-l="${v}">${['0','λ/8','λ/4','3λ/8','λ/2'][i]}</button>`).join('');
 function sync(skip){F.forEach(([k])=>{if(skip!=='n'+k)$('n'+k).value=+S[k].toFixed(3);$('s'+k).value=S[k]})}
 F.forEach(([k,n,a,b])=>['n','s'].forEach(p=>$(p+k).oninput=e=>{const v=parseFloat(e.target.value);if(isNaN(v))return;S[k]=Math.min(b,Math.max(a,v));if(k==='r'||k==='x')S.open=false;sync(e.target.id);update()}));
-$('ctl').onclick=e=>{if(e.target.dataset.l){S.l=+e.target.dataset.l;sync();update()}};
+$('ctl').onclick=e=>{if(e.target.dataset.l!==undefined){S.l=+e.target.dataset.l;sync();update()}};
 [['Matched',z=>[z,0]],['2 Z₀',z=>[2*z,0]],['Z₀ / 2',z=>[z/2,0]],['Open',null],['Short',()=>[0,0]],['+jZ₀',z=>[0,z]],['−jZ₀',z=>[0,-z]],['Z₀ + jZ₀',z=>[z,z]],['Z₀ − jZ₀',z=>[z,-z]],['25 + j50',()=>[25,50]]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{S.open=!f;if(f)[S.r,S.x]=f(S.z);sync();update()};$('pre').append(b)});
 const R=document.createElement('button');R.textContent='Reset';R.onclick=()=>{Object.assign(S,{z:50,r:100,x:0,l:.1,open:false});sync();update()};$('pre').append(R);
 
@@ -125,7 +140,8 @@ function plot(id,ymin,ymax,curves){const[g,w,h]=ctx(id),L=30,W=w-40,H=h-30,X=d=>
  for(let v=ymin;v<=ymax;v++){seg(g,L,Y(v),L+W,Y(v),css('line'));txt(g,v,L-6,Y(v)+4,css('mute'),'right')}
  for(let i=0;i<=8;i++)txt(g,i/8,X(i/8),h-6,css('mute'));
  curves.forEach(([f,col,dash])=>{g.setLineDash(dash?[5,4]:[]);g.strokeStyle=css(col);g.lineWidth=2;g.beginPath();for(let i=0;i<=400;i++){const d=i/400;g[i?'lineTo':'moveTo'](X(d),Y(f(d)))}g.stroke()});g.setLineDash([]);
- seg(g,X(S.l),8,X(S.l),8+H,css('mute'));txt(g,'input',X(S.l),18);txt(g,'load',L+W,18,null,'right');
+ const inputX=X(S.l),loadX=L+W,nearLoad=loadX-inputX<48;
+ seg(g,inputX,8,inputX,8+H,css('mute'));txt(g,'input',nearLoad?inputX-32:inputX,18,null,nearLoad?'right':'center');txt(g,'load',loadX,18,null,'right');
  seg(g,X(pd()),8,X(pd()),8+H,css('tot'))}
 function marks(id,s){if(matched())return;const c=$(id),g=c.getContext('2d'),w=c.clientWidth,H=+c.dataset.h-30;
  for(let n=-1;n<5;n++){const d=(G.a+(s<0?Math.PI:0)+n*Math.PI)/(2*TAU);if(d<0||d>1)continue;const top=!(n&1),v=top?1+G.m:1-G.m;g.fillStyle=css('ink');g.beginPath();g.arc(30+(1-d)*(w-40),8+(2-v)/4*H,4,0,TAU);g.fill();txt(g,top?'max':'min',30+(1-d)*(w-40),8+(2-v)/4*H+(top?-7:15))}}
