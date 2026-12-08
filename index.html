@@ -6,64 +6,85 @@
 <title>Transmission Line Lab</title>
 <meta name="claude:search" content="Interactive lossless transmission line simulator. Change Z0, load impedance and line length to see reflection coefficient, VSWR, input impedance, travelling waves and voltage and current standing-wave patterns, with a movable probe.">
 <style>
-:root{--bg:#eef2f5;--panel:#fff;--ink:#17232e;--mute:#5b6b7a;--line:#cbd5de;--inc:#0b72c4;--ref:#c2410c;--tot:#0f8a5f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#eef2f5;--panel:#fff;--ink:#17232e;--mute:#5b6b7a;--line:#cbd5de;--inc:#0b72c4;--ref:#c2410c;--tot:#0f8a5f;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b26;--panel:#172635;--ink:#e6eef5;--mute:#98aaba;--line:#2e4356;--inc:#56b6ff;--ref:#ff9a62;--tot:#52d6a0;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f1b26;--panel:#172635;--ink:#e6eef5;--mute:#98aaba;--line:#2e4356;--inc:#56b6ff;--ref:#ff9a62;--tot:#52d6a0;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
-main{max-width:1150px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:300px minmax(0,1fr)}
-@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
-h1{font-size:22px;margin:0;grid-column:1/-1}h2{font-size:15px;margin:0 0 6px}
-section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px}
-label{display:grid;grid-template-columns:1fr 88px;gap:2px 8px;margin-bottom:10px}
-label input[type=range]{grid-column:1/-1;width:100%}
+body{margin:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:20px;display:grid;gap:16px;grid-template-columns:minmax(250px,.8fr) minmax(0,1.8fr)}
+main>h1{grid-column:1/-1}
+main>div{min-width:0}
+@media(max-width:780px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+@media(max-width:480px){main{gap:10px;padding:12px}body{font-size:14px}}
+h1{font-size:clamp(21px,4vw,27px);line-height:1.2;margin:0}h2{font-size:16px;line-height:1.35;margin:0 0 10px}
+section{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #17232e0a}
+label{display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;gap:5px 10px;margin-bottom:14px;line-height:1.4}
+label input[type=range]{grid-column:1/-1;width:100%;min-height:44px;margin:0;touch-action:pan-y}
 input,button{font:inherit;color:inherit;accent-color:var(--inc)}
-input[type=number],button{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px 7px}
-button{cursor:pointer;margin:0 4px 6px 0}
+input[type=number],button{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+input[type=number]{width:100%;min-width:0;font-variant-numeric:tabular-nums}
+button{cursor:pointer;min-height:40px;margin:0 5px 7px 0}
+button:hover{border-color:var(--inc)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--inc);outline-offset:2px}
 canvas{width:100%;display:block}
-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0}
-dt{color:var(--mute);font-size:13px}dd{margin:0;font-size:17px;font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin:0}
+dt{color:var(--mute);font-size:13px}dd{margin:2px 0 0;font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 small{color:var(--mute);display:block}
-.f{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}.f>span:first-child{border-bottom:1px solid;padding:0 4px}.f>span{padding:0 4px}
-.eq p{margin:0 0 12px;overflow-x:auto;white-space:nowrap;font-family:'Cambria Math',Cambria,serif;font-size:17px}
+.f{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;font-size:.95em}
+.f>span:first-child{border-bottom:1px solid currentColor;padding:0 5px 2px}
+.f>span{padding:2px 5px 0}
+.eq h2{margin-bottom:14px}
+.eq p{margin:0 0 9px;padding:10px 12px;overflow-x:auto;white-space:nowrap;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-family:'Cambria Math',Cambria,serif;font-size:clamp(15px,2.4vw,18px);line-height:1.8;scrollbar-width:thin}
+.eq p:last-child{margin-bottom:0}
+#pre{display:flex;flex-wrap:wrap;gap:4px}
+#pre button{flex:1 1 auto}
+#play{margin:0 0 10px}
+#tv,#pv{color:var(--inc);font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:480px){
+ section{padding:13px;border-radius:10px;margin-bottom:10px}
+ button{min-height:44px}
+ dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ dd{font-size:16px}
+ .eq p{padding:9px 10px}
+}
 </style>
 </head>
 <body>
 <main>
 <h1>Transmission Line Lab</h1>
 <div>
-<section id="ctl"></section>
+<section><h2>Line and load parameters</h2><div id="ctl"></div></section>
 <section>
 <h2>Load presets</h2>
 <div id="pre"></div>
 </section>
 </div>
 <div>
-<section><canvas id="cir" height="130" aria-label="Circuit with incident and reflected waves"></canvas></section>
+<section><canvas id="cir" height="145" role="img" aria-label="Circuit with incident and reflected waves"></canvas></section>
 <section><dl id="res"></dl></section>
 <section>
 <button id="play">Pause</button>
 <label>Time phase ωt (degrees)<span id="tv"></span><input id="t" type="range" min="0" max="360" value="0"></label>
 <h2>Instantaneous voltage: <span style="color:var(--inc)">incident</span>, <span style="color:var(--ref)">reflected</span>, <span style="color:var(--tot)">total</span></h2>
-<canvas id="g1" height="190"></canvas>
+<canvas id="g1" height="190" role="img" aria-label="Instantaneous incident, reflected, and total voltage along the line"></canvas>
 <h2>Voltage |V(d)| / |V⁺| and instantaneous v</h2>
-<canvas id="g2" height="190"></canvas>
+<canvas id="g2" height="190" role="img" aria-label="Voltage magnitude envelope and instantaneous voltage along the line"></canvas>
 <h2>Current |I(d)| / |I⁺| and instantaneous i</h2>
-<canvas id="g3" height="190"></canvas>
+<canvas id="g3" height="190" role="img" aria-label="Current magnitude envelope and instantaneous current along the line"></canvas>
 <small>d is measured from the load (right) toward the generator, in λ. The shaded part is beyond the line input. Solid: envelope. Dashed: instantaneous. The source impedance Z<sub>g</sub> is not modelled, and all values are normalized to |V⁺|.</small>
 </section>
 <section><h2>Probe</h2>
 <label>Probe distance from load d/λ (slider spans the whole line)<span id="pv"></span><input id="p" type="range" min="0" max="1" step="0.001" value="0.5"></label>
 <dl id="prb"></dl></section>
 <section class="eq"><h2>Equations (lossless line, Z<sub>0</sub> real)</h2>
-<p>Z<sub>L</sub> = R<sub>L</sub> + jX<sub>L</sub>,&emsp; β = 2π/λ</p>
-<p>Γ<sub>L</sub> = <span class="f"><span>Z<sub>L</sub> − Z<sub>0</sub></span><span>Z<sub>L</sub> + Z<sub>0</sub></span></span>,&emsp; T = 1 + Γ<sub>L</sub></p>
-<p>VSWR = <span class="f"><span>1 + |Γ<sub>L</sub>|</span><span>1 − |Γ<sub>L</sub>|</span></span></p>
-<p>Z<sub>in</sub> = Z<sub>0</sub> <span class="f"><span>Z<sub>L</sub> + jZ<sub>0</sub> tan βl</span><span>Z<sub>0</sub> + jZ<sub>L</sub> tan βl</span></span></p>
-<p>Γ(d) = Γ<sub>L</sub> e<sup>−j2βd</sup>,&emsp; Z(d) = Z<sub>0</sub> <span class="f"><span>1 + Γ(d)</span><span>1 − Γ(d)</span></span></p>
-<p>V(d) = V<sup>+</sup> (e<sup>jβd</sup> + Γ<sub>L</sub> e<sup>−jβd</sup>)</p>
-<p>I(d) = <span class="f"><span>V<sup>+</sup></span><span>Z<sub>0</sub></span></span> (e<sup>jβd</sup> − Γ<sub>L</sub> e<sup>−jβd</sup>)</p>
-<p>v(d,t) = Re{V(d) e<sup>jωt</sup>},&emsp; i(d,t) = Re{I(d) e<sup>jωt</sup>}</p>
+<p role="math" aria-label="Load impedance is R sub L plus j X sub L; beta is 2 pi over lambda">Z<sub>L</sub> = R<sub>L</sub> + jX<sub>L</sub>,&emsp; β = 2π/λ</p>
+<p role="math" aria-label="Load reflection coefficient equals load impedance minus characteristic impedance over their sum; transmission coefficient equals one plus reflection coefficient">Γ<sub>L</sub> = <span class="f"><span>Z<sub>L</sub> − Z<sub>0</sub></span><span>Z<sub>L</sub> + Z<sub>0</sub></span></span>,&emsp; T = 1 + Γ<sub>L</sub></p>
+<p role="math" aria-label="Voltage standing wave ratio equals one plus the magnitude of the reflection coefficient over one minus its magnitude">VSWR = <span class="f"><span>1 + |Γ<sub>L</sub>|</span><span>1 − |Γ<sub>L</sub>|</span></span></p>
+<p role="math" aria-label="Input impedance equals characteristic impedance times load impedance plus j characteristic impedance times tangent beta l, over characteristic impedance plus j load impedance times tangent beta l">Z<sub>in</sub> = Z<sub>0</sub> <span class="f"><span>Z<sub>L</sub> + jZ<sub>0</sub> tan βl</span><span>Z<sub>0</sub> + jZ<sub>L</sub> tan βl</span></span></p>
+<p role="math" aria-label="Reflection coefficient at distance d equals load reflection coefficient times e to the minus j two beta d; impedance equals characteristic impedance times one plus reflection over one minus reflection">Γ(d) = Γ<sub>L</sub> e<sup>−j2βd</sup>,&emsp; Z(d) = Z<sub>0</sub> <span class="f"><span>1 + Γ(d)</span><span>1 − Γ(d)</span></span></p>
+<p role="math" aria-label="Voltage at distance d equals forward voltage times e to the j beta d plus load reflection coefficient times e to the minus j beta d">V(d) = V<sup>+</sup> (e<sup>jβd</sup> + Γ<sub>L</sub> e<sup>−jβd</sup>)</p>
+<p role="math" aria-label="Current at distance d equals forward voltage over characteristic impedance times e to the j beta d minus load reflection coefficient times e to the minus j beta d">I(d) = <span class="f"><span>V<sup>+</sup></span><span>Z<sub>0</sub></span></span> (e<sup>jβd</sup> − Γ<sub>L</sub> e<sup>−jβd</sup>)</p>
+<p role="math" aria-label="Instantaneous voltage and current are the real parts of their phasors times e to the j omega t">v(d,t) = Re{V(d) e<sup>jωt</sup>},&emsp; i(d,t) = Re{I(d) e<sup>jωt</sup>}</p>
 </section>
 <section><h2>What is happening</h2><div id="why"></div></section>
 </div>
@@ -73,9 +94,9 @@ const $=i=>document.getElementById(i),TAU=2*Math.PI;
 const S={z:50,r:100,x:0,l:0.1,open:false};
 const F=[['z','Characteristic impedance Z₀ (Ω)',10,200,1],['r','Load resistance (Ω)',0,500,1],['x','Load reactance (Ω)',-300,300,1],['l','Line length l/λ',0,0.5,0.001]];
 $('ctl').innerHTML=F.map(([k,n,a,b,s])=>`<label>${n}<input type="number" id="n${k}" min="${a}" max="${b}" step="any" aria-label="${n}"><input type="range" id="s${k}" min="${a}" max="${b}" step="${s}" aria-label="${n}"></label>`).join('')+[0,.125,.25,.375,.5].map((v,i)=>`<button data-l="${v}">${['0','λ/8','λ/4','3λ/8','λ/2'][i]}</button>`).join('');
-function sync(skip){F.forEach(([k])=>{if(skip!=='n'+k)$('n'+k).value=+S[k].toFixed(3);$('s'+k).value=S[k]})}
+function sync(skip){F.forEach(([k])=>{const n=$('n'+k);if(skip!==n.id||!Number.isFinite(+n.value)||+n.value!==S[k])n.value=+S[k].toFixed(3);$('s'+k).value=S[k]})}
 F.forEach(([k,n,a,b])=>['n','s'].forEach(p=>$(p+k).oninput=e=>{const v=parseFloat(e.target.value);if(isNaN(v))return;S[k]=Math.min(b,Math.max(a,v));if(k==='r'||k==='x')S.open=false;sync(e.target.id);update()}));
-$('ctl').onclick=e=>{if(e.target.dataset.l){S.l=+e.target.dataset.l;sync();update()}};
+$('ctl').onclick=e=>{if(e.target.dataset.l!==undefined){S.l=+e.target.dataset.l;sync();update()}};
 [['Matched',z=>[z,0]],['2 Z₀',z=>[2*z,0]],['Z₀ / 2',z=>[z/2,0]],['Open',null],['Short',()=>[0,0]],['+jZ₀',z=>[0,z]],['−jZ₀',z=>[0,-z]],['Z₀ + jZ₀',z=>[z,z]],['Z₀ − jZ₀',z=>[z,-z]],['25 + j50',()=>[25,50]]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{S.open=!f;if(f)[S.r,S.x]=f(S.z);sync();update()};$('pre').append(b)});
 const R=document.createElement('button');R.textContent='Reset';R.onclick=()=>{Object.assign(S,{z:50,r:100,x:0,l:.1,open:false});sync();update()};$('pre').append(R);
 
@@ -118,14 +139,15 @@ function circuit(){const[g,w]=ctx('cir'),a=45,b=w-45,ink=css('ink');
  const px=S.l?b-pd()/S.l*(b-a):b;seg(g,px,40,px,95,css('tot'),2);
  txt(g,'Source',5,14,null,'left');txt(g,'Load ZL = '+zl(),w-5,14,null,'right');
  txt(g,`Z₀ = ${num(S.z)} Ω,  l = ${num(S.l)} λ`,w/2,72);
- txt(g,`|Γ| = ${num(G.m)},  VSWR = ${vswr()}`,w-5,122,null,'right');
- const Z=zat(S.l);txt(g,'Zin: '+(Z?rect(...Z)+' Ω':'∞'),5,122,null,'left')}
+ const Z=zat(S.l),zin='Zin: '+(Z?rect(...Z)+' Ω':'∞');
+ if(w<420){txt(g,zin,5,119,null,'left');txt(g,`|Γ| = ${num(G.m)},  VSWR = ${vswr()}`,w-5,139,null,'right')}
+ else{txt(g,zin,5,122,null,'left');txt(g,`|Γ| = ${num(G.m)},  VSWR = ${vswr()}`,w-5,122,null,'right')}}
 function plot(id,ymin,ymax,curves){const[g,w,h]=ctx(id),L=30,W=w-40,H=h-30,X=d=>L+(1-d)*W,Y=v=>8+(ymax-v)/(ymax-ymin)*H;
  g.globalAlpha=.35;g.fillStyle=css('line');g.fillRect(L,8,X(S.l)-L,H);g.globalAlpha=1;
  for(let v=ymin;v<=ymax;v++){seg(g,L,Y(v),L+W,Y(v),css('line'));txt(g,v,L-6,Y(v)+4,css('mute'),'right')}
- for(let i=0;i<=8;i++)txt(g,i/8,X(i/8),h-6,css('mute'));
+ const tickCount=W<260?2:W<420?4:8;for(let i=0;i<=tickCount;i++){const value=i/tickCount,label=value.toFixed(tickCount===8?3:2).replace(/\.?0+$/,'');txt(g,label,X(value),h-6,css('mute'))}
  curves.forEach(([f,col,dash])=>{g.setLineDash(dash?[5,4]:[]);g.strokeStyle=css(col);g.lineWidth=2;g.beginPath();for(let i=0;i<=400;i++){const d=i/400;g[i?'lineTo':'moveTo'](X(d),Y(f(d)))}g.stroke()});g.setLineDash([]);
- seg(g,X(S.l),8,X(S.l),8+H,css('mute'));txt(g,'input',X(S.l),18);txt(g,'load',L+W,18,null,'right');
+ seg(g,X(S.l),8,X(S.l),8+H,css('mute'));const inputX=X(S.l),nearLoad=inputX>L+W-45,nearGenerator=inputX<L+45;txt(g,'input',nearLoad?inputX-35:nearGenerator?inputX+35:inputX,18,null,nearLoad?'right':nearGenerator?'left':'center');txt(g,'load',L+W,18,null,'right');
  seg(g,X(pd()),8,X(pd()),8+H,css('tot'))}
 function marks(id,s){if(matched())return;const c=$(id),g=c.getContext('2d'),w=c.clientWidth,H=+c.dataset.h-30;
  for(let n=-1;n<5;n++){const d=(G.a+(s<0?Math.PI:0)+n*Math.PI)/(2*TAU);if(d<0||d>1)continue;const top=!(n&1),v=top?1+G.m:1-G.m;g.fillStyle=css('ink');g.beginPath();g.arc(30+(1-d)*(w-40),8+(2-v)/4*H,4,0,TAU);g.fill();txt(g,top?'max':'min',30+(1-d)*(w-40),8+(2-v)/4*H+(top?-7:15))}}
