@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transmission Line Lab</title>
+<meta name="claude:search" content="Interactive lossless transmission line simulator. Change Z0, load impedance and line length to see reflection coefficient, VSWR, input impedance, travelling waves and voltage and current standing-wave patterns, with a movable probe.">
+<style>
+:root{--bg:#eef2f5;--panel:#fff;--ink:#17232e;--mute:#5b6b7a;--line:#cbd5de;--inc:#0b72c4;--ref:#c2410c;--tot:#0f8a5f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b26;--panel:#172635;--ink:#e6eef5;--mute:#98aaba;--line:#2e4356;--inc:#56b6ff;--ref:#ff9a62;--tot:#52d6a0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1b26;--panel:#172635;--ink:#e6eef5;--mute:#98aaba;--line:#2e4356;--inc:#56b6ff;--ref:#ff9a62;--tot:#52d6a0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1150px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:300px minmax(0,1fr)}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+h1{font-size:22px;margin:0;grid-column:1/-1}h2{font-size:15px;margin:0 0 6px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px}
+label{display:grid;grid-template-columns:1fr 88px;gap:2px 8px;margin-bottom:10px}
+label input[type=range]{grid-column:1/-1;width:100%}
+input,button{font:inherit;color:inherit;accent-color:var(--inc)}
+input[type=number],button{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px 7px}
+button{cursor:pointer;margin:0 4px 6px 0}
+canvas{width:100%;display:block}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0}
+dt{color:var(--mute);font-size:13px}dd{margin:0;font-size:17px;font-variant-numeric:tabular-nums}
+small{color:var(--mute);display:block}
+.f{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}.f>span:first-child{border-bottom:1px solid;padding:0 4px}.f>span{padding:0 4px}
+.eq p{margin:0 0 12px;overflow-x:auto;white-space:nowrap;font-family:'Cambria Math',Cambria,serif;font-size:17px}
+</style>
+</head>
+<body>
+<main>
+<h1>Transmission Line Lab</h1>
+<div>
+<section id="ctl"></section>
+<section>
+<h2>Load presets</h2>
+<div id="pre"></div>
+</section>
+</div>
+<div>
+<section><canvas id="cir" height="130" aria-label="Circuit with incident and reflected waves"></canvas></section>
+<section><dl id="res"></dl></section>
+<section>
+<button id="play">Pause</button>
+<label>Time phase ωt (degrees)<span id="tv"></span><input id="t" type="range" min="0" max="360" value="0"></label>
+<h2>Instantaneous voltage: <span style="color:var(--inc)">incident</span>, <span style="color:var(--ref)">reflected</span>, <span style="color:var(--tot)">total</span></h2>
+<canvas id="g1" height="190"></canvas>
+<h2>Voltage |V(d)| / |V⁺| and instantaneous v</h2>
+<canvas id="g2" height="190"></canvas>
+<h2>Current |I(d)| / |I⁺| and instantaneous i</h2>
+<canvas id="g3" height="190"></canvas>
+<small>d is measured from the load (right) toward the generator, in λ. The shaded part is beyond the line input. Solid: envelope. Dashed: instantaneous. The source impedance Z<sub>g</sub> is not modelled, and all values are normalized to |V⁺|.</small>
+</section>
+<section><h2>Probe</h2>
+<label>Probe distance from load d/λ (slider spans the whole line)<span id="pv"></span><input id="p" type="range" min="0" max="1" step="0.001" value="0.5"></label>
+<dl id="prb"></dl></section>
+<section class="eq"><h2>Equations (lossless line, Z<sub>0</sub> real)</h2>
+<p>Z<sub>L</sub> = R<sub>L</sub> + jX<sub>L</sub>,&emsp; β = 2π/λ</p>
+<p>Γ<sub>L</sub> = <span class="f"><span>Z<sub>L</sub> − Z<sub>0</sub></span><span>Z<sub>L</sub> + Z<sub>0</sub></span></span>,&emsp; T = 1 + Γ<sub>L</sub></p>
+<p>VSWR = <span class="f"><span>1 + |Γ<sub>L</sub>|</span><span>1 − |Γ<sub>L</sub>|</span></span></p>
+<p>Z<sub>in</sub> = Z<sub>0</sub> <span class="f"><span>Z<sub>L</sub> + jZ<sub>0</sub> tan βl</span><span>Z<sub>0</sub> + jZ<sub>L</sub> tan βl</span></span></p>
+<p>Γ(d) = Γ<sub>L</sub> e<sup>−j2βd</sup>,&emsp; Z(d) = Z<sub>0</sub> <span class="f"><span>1 + Γ(d)</span><span>1 − Γ(d)</span></span></p>
+<p>V(d) = V<sup>+</sup> (e<sup>jβd</sup> + Γ<sub>L</sub> e<sup>−jβd</sup>)</p>
+<p>I(d) = <span class="f"><span>V<sup>+</sup></span><span>Z<sub>0</sub></span></span> (e<sup>jβd</sup> − Γ<sub>L</sub> e<sup>−jβd</sup>)</p>
+<p>v(d,t) = Re{V(d) e<sup>jωt</sup>},&emsp; i(d,t) = Re{I(d) e<sup>jωt</sup>}</p>
+</section>
+<section><h2>What is happening</h2><div id="why"></div></section>
+</div>
+</main>
+<script>
+const $=i=>document.getElementById(i),TAU=2*Math.PI;
+const S={z:50,r:100,x:0,l:0.1,open:false};
+const F=[['z','Characteristic impedance Z₀ (Ω)',10,200,1],['r','Load resistance (Ω)',0,500,1],['x','Load reactance (Ω)',-300,300,1],['l','Line length l/λ',0,0.5,0.001]];
+$('ctl').innerHTML=F.map(([k,n,a,b,s])=>`<label>${n}<input type="number" id="n${k}" min="${a}" max="${b}" step="any" aria-label="${n}"><input type="range" id="s${k}" min="${a}" max="${b}" step="${s}" aria-label="${n}"></label>`).join('')+[0,.125,.25,.375,.5].map((v,i)=>`<button data-l="${v}">${['0','λ/8','λ/4','3λ/8','λ/2'][i]}</button>`).join('');
+function sync(skip){F.forEach(([k])=>{if(skip!=='n'+k)$('n'+k).value=+S[k].toFixed(3);$('s'+k).value=S[k]})}
+F.forEach(([k,n,a,b])=>['n','s'].forEach(p=>$(p+k).oninput=e=>{const v=parseFloat(e.target.value);if(isNaN(v))return;S[k]=Math.min(b,Math.max(a,v));if(k==='r'||k==='x')S.open=false;sync(e.target.id);update()}));
+$('ctl').onclick=e=>{if(e.target.dataset.l){S.l=+e.target.dataset.l;sync();update()}};
+[['Matched',z=>[z,0]],['2 Z₀',z=>[2*z,0]],['Z₀ / 2',z=>[z/2,0]],['Open',null],['Short',()=>[0,0]],['+jZ₀',z=>[0,z]],['−jZ₀',z=>[0,-z]],['Z₀ + jZ₀',z=>[z,z]],['Z₀ − jZ₀',z=>[z,-z]],['25 + j50',()=>[25,50]]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{S.open=!f;if(f)[S.r,S.x]=f(S.z);sync();update()};$('pre').append(b)});
+const R=document.createElement('button');R.textContent='Reset';R.onclick=()=>{Object.assign(S,{z:50,r:100,x:0,l:.1,open:false});sync();update()};$('pre').append(R);
+
+let G={re:0,im:0,m:0,a:0};
+function gamma(){let re=1,im=0;if(!S.open){const{r,x,z}=S,D=(r+z)**2+x*x;re=(r*r+x*x-z*z)/D;im=2*x*z/D}G={re,im,m:Math.hypot(re,im),a:Math.atan2(im,re)}}
+const num=v=>(Math.abs(v)<5e-4?0:v).toFixed(Math.abs(v)>=1000?0:3);
+const rect=(a,b)=>`${num(a)} ${b<-5e-4?'−':'+'} j${num(Math.abs(b))}`;
+function zat(d){const th=G.a-2*TAU*d,a=G.m*Math.cos(th),b=G.m*Math.sin(th),D=(1-a)**2+b*b;
+ if(D<1e-18)return null;return[S.z*(1-a*a-b*b)/D,S.z*2*b/D]}
+function ztext(Z){if(!Z)return'∞ (open)';const[a,b]=Z;return`${rect(a,b)} Ω<small>${num(Math.hypot(a,b))} Ω ∠ ${num(Math.hypot(a,b)<5e-4?0:Math.atan2(b,a)*360/TAU)}°</small>`}
+const mag=(d,s)=>Math.sqrt(Math.max(0,1+G.m**2+s*2*G.m*Math.cos(G.a-2*TAU*d)));
+const cards=a=>a.map(([t,v,e])=>`<div><dt>${t}</dt><dd>${v}</dd>${e?`<small>${e}</small>`:''}</div>`).join('');
+const zl=()=>S.open?'∞ (open)':`${rect(S.r,S.x)} Ω`;
+const matched=()=>G.m<1e-9, total=()=>G.m>1-1e-9;
+const vswr=()=>total()?'∞':num((1+G.m)/(1-G.m));
+function update(){gamma();
+ const state=S.open?'Open circuit':S.r===0&&S.x===0?'Short circuit':matched()?'Matched':S.r===0?'Purely reactive':'Mismatched';
+ $('res').innerHTML=cards([['Status',state],['Z₀',num(S.z)+' Ω'],['Z<sub>L</sub>',zl()],['Z<sub>in</sub>',ztext(zat(S.l))],
+ ['Γ<sub>L</sub>',rect(G.re,G.im)],['Γ<sub>L</sub> polar',matched()?'0 (phase undefined)':`${num(G.m)} ∠ ${num(G.a*360/TAU)}°`],['VSWR',vswr()],
+ ['T = 1 + Γ<sub>L</sub>',rect(1+G.re,G.im)],['Reflected power',num(100*G.m**2)+' %','|Γ|²'],['Absorbed by load',num(100*(1-G.m**2))+' %','1−|Γ|²'],['V_max / |V⁺|',num(1+G.m)],['V_min / |V⁺|',num(1-G.m)]]);
+ let t=matched()?'Z_L equals Z₀, so nothing is reflected. Γ = 0, VSWR = 1, both envelopes are flat and Z_in = Z₀ at any length.':'Z_L differs from Z₀, so a reflected wave appears. It adds to the incident wave and makes a position-dependent envelope. Changing l changes the phase between the two waves at the input, so Z_in changes, while |Γ| and VSWR stay the same.';
+ if(S.open)t+=' Open load: voltage is maximum and current is zero at the load.';
+ else if(!S.r&&!S.x)t+=' Short load: voltage is zero and current is maximum at the load.';
+ else if(total())t+=' A purely reactive load absorbs no average power.';
+ if(!matched())t+=' Adjacent maxima are λ/2 apart, a maximum and the next minimum are λ/4 apart, and voltage maxima sit at current minima.';
+ $('why').innerHTML=t.replace(/Z_L/g,'Z<sub>L</sub>').replace(/Z_in/g,'Z<sub>in</sub>');draw()}
+
+let wt=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=0;
+let C;const css=n=>C.getPropertyValue('--'+n).trim();
+function ctx(id){const c=$(id),w=c.clientWidth,h=+(c.dataset.h||(c.dataset.h=c.getAttribute('height'))),k=devicePixelRatio||1;c.width=w*k;c.height=h*k;c.style.height=h+'px';const g=c.getContext('2d');g.scale(k,k);g.font='12px system-ui';return[g,w,h]}
+function seg(g,a,b,c,d,col,w=1){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
+function txt(g,s,x,y,col,al='center'){g.fillStyle=col||css('ink');g.textAlign=al;g.fillText(s,x,y)}
+const pd=()=>+$('p').value*S.l;
+function circuit(){const[g,w]=ctx('cir'),a=45,b=w-45,ink=css('ink');
+ seg(g,a,45,b,45,ink,2);seg(g,a,90,b,90,ink,2);seg(g,a,45,a,90,ink);seg(g,b,45,b,S.open?55:90,ink);
+ g.fillStyle=css('panel');g.beginPath();g.arc(a,68,13,0,TAU);g.fill();g.stroke();txt(g,'~',a,72);
+ if(S.open){seg(g,b,80,b,90,ink)}else if(S.r||S.x){g.fillRect(b-9,53,18,30);g.strokeRect(b-9,53,18,30)}
+ const arrows=(y,dir,amp,col)=>{if(amp<1e-9)return;const s=3+7*amp;for(let i=0;i<5;i++){const f=((i+wt/TAU)/5)%1,x=a+20+(dir>0?f:1-f)*(b-a-40);g.fillStyle=col;g.beginPath();g.moveTo(x+dir*s,y);g.lineTo(x-dir*s,y-s*.7);g.lineTo(x-dir*s,y+s*.7);g.fill()}};
+ arrows(32,1,1,css('inc'));arrows(104,-1,G.m,css('ref'));
+ const px=S.l?b-pd()/S.l*(b-a):b;seg(g,px,40,px,95,css('tot'),2);
+ txt(g,'Source',5,14,null,'left');txt(g,'Load ZL = '+zl(),w-5,14,null,'right');
+ txt(g,`Z₀ = ${num(S.z)} Ω,  l = ${num(S.l)} λ`,w/2,72);
+ txt(g,`|Γ| = ${num(G.m)},  VSWR = ${vswr()}`,w-5,122,null,'right');
+ const Z=zat(S.l);txt(g,'Zin: '+(Z?rect(...Z)+' Ω':'∞'),5,122,null,'left')}
+function plot(id,ymin,ymax,curves){const[g,w,h]=ctx(id),L=30,W=w-40,H=h-30,X=d=>L+(1-d)*W,Y=v=>8+(ymax-v)/(ymax-ymin)*H;
+ g.globalAlpha=.35;g.fillStyle=css('line');g.fillRect(L,8,X(S.l)-L,H);g.globalAlpha=1;
+ for(let v=ymin;v<=ymax;v++){seg(g,L,Y(v),L+W,Y(v),css('line'));txt(g,v,L-6,Y(v)+4,css('mute'),'right')}
+ for(let i=0;i<=8;i++)txt(g,i/8,X(i/8),h-6,css('mute'));
+ curves.forEach(([f,col,dash])=>{g.setLineDash(dash?[5,4]:[]);g.strokeStyle=css(col);g.lineWidth=2;g.beginPath();for(let i=0;i<=400;i++){const d=i/400;g[i?'lineTo':'moveTo'](X(d),Y(f(d)))}g.stroke()});g.setLineDash([]);
+ seg(g,X(S.l),8,X(S.l),8+H,css('mute'));txt(g,'input',X(S.l),18);txt(g,'load',L+W,18,null,'right');
+ seg(g,X(pd()),8,X(pd()),8+H,css('tot'))}
+function marks(id,s){if(matched())return;const c=$(id),g=c.getContext('2d'),w=c.clientWidth,H=+c.dataset.h-30;
+ for(let n=-1;n<5;n++){const d=(G.a+(s<0?Math.PI:0)+n*Math.PI)/(2*TAU);if(d<0||d>1)continue;const top=!(n&1),v=top?1+G.m:1-G.m;g.fillStyle=css('ink');g.beginPath();g.arc(30+(1-d)*(w-40),8+(2-v)/4*H,4,0,TAU);g.fill();txt(g,top?'max':'min',30+(1-d)*(w-40),8+(2-v)/4*H+(top?-7:15))}}
+function draw(){C=getComputedStyle(document.documentElement);
+ $('tv').textContent=Math.round(wt*360/TAU)+'°';$('t').value=wt*360/TAU;$('pv').textContent=num(pd());
+ const inc=d=>Math.cos(wt+TAU*d),ref=d=>G.m*Math.cos(wt-TAU*d+G.a);
+ circuit();
+ plot('g1',-2,2,[[inc,'inc'],...(matched()?[]:[[ref,'ref']]),[d=>inc(d)+ref(d),'tot']]);
+ plot('g2',-2,2,[[d=>mag(d,1),'inc'],[d=>inc(d)+ref(d),'inc',1]]);marks('g2',1);
+ plot('g3',-2,2,[[d=>mag(d,-1),'ref'],[d=>inc(d)-ref(d),'ref',1]]);marks('g3',-1);
+ const d=pd(),Z=zat(d),th=G.a-2*TAU*d;
+ $('prb').innerHTML=cards([['Γ(d)',rect(G.m*Math.cos(th),G.m*Math.sin(th))],['|V(d)| / |V⁺|',num(mag(d,1))],['|I(d)| / |I⁺|',num(mag(d,-1))],['v(d,t) / |V⁺|',num(inc(d)+ref(d))],['i(d,t) / |I⁺|',num(inc(d)-ref(d))],['Z(d)',ztext(Z)]])}
+$('p').oninput=draw;
+$('t').oninput=e=>{playing=false;$('play').textContent='Play';wt=e.target.value*TAU/360;draw()};
+$('play').textContent=playing?'Pause':'Play';
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play'};
+function tick(ts){if(playing&&last){wt=(wt+Math.min(ts-last,50)*TAU/4000)%TAU;draw()}last=ts;requestAnimationFrame(tick)}
+onresize=draw;matchMedia('(prefers-color-scheme: dark)').onchange=draw;
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+sync();update();requestAnimationFrame(tick);
+</script>
+</body>
+</html>
